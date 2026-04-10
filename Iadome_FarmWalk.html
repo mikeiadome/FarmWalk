@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<title>Iadome Farm Walk</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f4f4f0;color:#1a1a1a;font-size:15px}
+#header{background:#2d6a2d;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:20}
+#header h1{font-size:17px;font-weight:600;flex:1}
+#header .date{font-size:12px;opacity:.7}
+#search-wrap{padding:10px 12px;background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:53px;z-index:19}
+#search{width:100%;padding:9px 12px;border:1px solid #ccc;border-radius:10px;font-size:15px;background:#f8f8f8;outline:none}
+#search:focus{border-color:#2d6a2d;background:#fff}
+#progress-bar{height:4px;background:#ddd}
+#progress-fill{height:4px;background:#4a8c4a;width:0%;transition:width .3s}
+#stats{display:flex;gap:8px;padding:10px 12px;background:#fff;border-bottom:1px solid #e0e0e0}
+.stat{flex:1;text-align:center;background:#f4f9f0;border-radius:10px;padding:10px 6px}
+.stat-num{font-size:22px;font-weight:700;color:#2d6a2d}
+.stat-lbl{font-size:11px;color:#666;margin-top:2px}
+#bin-list{padding:10px 12px 100px}
+.bin-card{background:#fff;border-radius:12px;margin-bottom:8px;overflow:hidden;border:1px solid #e0e0e0}
+.bin-hdr{padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bin-hdr:active{background:#f5f5f5}
+.bin-code{font-size:12px;font-weight:700;color:#fff;background:#2d6a2d;padding:4px 9px;border-radius:6px;min-width:64px;text-align:center;letter-spacing:.3px}
+.bin-sub{font-size:12px;color:#888;flex:1}
+.badge{font-size:11px;padding:3px 9px;border-radius:10px;font-weight:600}
+.badge-done{background:#eaf3de;color:#2d6a2d}
+.badge-todo{background:#f0f0f0;color:#999}
+.chevron{font-size:12px;color:#bbb;transition:transform .2s}
+.chevron.open{transform:rotate(90deg)}
+.bin-body{display:none;border-top:1px solid #f0f0f0}
+.bin-body.open{display:block}
+.plants-table{width:100%;padding:8px 14px 0}
+.plant-row{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #f5f5f5;align-items:baseline}
+.plant-row:last-child{border:none}
+.p-name{flex:1;font-size:12px;color:#333;line-height:1.4}
+.p-size{font-size:11px;color:#999;min-width:44px;text-align:right}
+.p-qty{font-size:12px;font-weight:600;color:#4a8c4a;min-width:40px;text-align:right}
+.note-area{padding:10px 14px 14px}
+.note-lbl{font-size:11px;color:#999;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.note-ta{width:100%;min-height:72px;padding:10px 12px;border:1px solid #ddd;border-radius:10px;font-size:14px;font-family:inherit;resize:vertical;line-height:1.5;background:#fafafa;color:#1a1a1a}
+.note-ta:focus{outline:none;border-color:#2d6a2d;background:#fff}
+.btn-row{display:flex;gap:8px;margin-top:8px}
+.mic-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px;border:1px solid #ddd;border-radius:10px;background:#f8f8f8;font-size:13px;font-family:inherit;color:#444;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mic-btn.listening{background:#eaf3de;border-color:#4a8c4a;color:#2d6a2d}
+.mic-dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex-shrink:0}
+.mic-btn.listening .mic-dot{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.done-btn{flex:1;padding:10px;border:1px solid #bbb;border-radius:10px;background:#f8f8f8;font-size:13px;font-family:inherit;color:#555;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.done-btn.done{background:#eaf3de;border-color:#4a8c4a;color:#2d6a2d;font-weight:600}
+.extra-hint{font-size:12px;color:#999;font-style:italic;padding:8px 14px 0;line-height:1.5}
+.fab{position:fixed;bottom:16px;left:12px;right:12px;background:#2d6a2d;color:#fff;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:600;font-family:inherit;letter-spacing:.2px;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:30;box-shadow:0 4px 16px rgba(45,106,45,.35)}
+.fab:active{opacity:.85}
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Iadome Farm Walk</h1>
+  <span class="date" id="walk-date"></span>
+</div>
+<div id="search-wrap">
+  <input id="search" type="search" placeholder="Search bin or plant..." autocomplete="off" autocorrect="off" spellcheck="false"/>
+</div>
+<div id="progress-bar"><div id="progress-fill"></div></div>
+<div id="stats">
+  <div class="stat"><div class="stat-num" id="s-done">0</div><div class="stat-lbl">bins noted</div></div>
+  <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">total bins</div></div>
+  <div class="stat"><div class="stat-num" id="s-plants">0</div><div class="stat-lbl">plant lines</div></div>
+</div>
+<div id="bin-list"></div>
+<button class="fab" onclick="generateReport()">Generate crew maintenance list</button>
+
+<script>
+const INV={"IAD-01A":[{"d":"Hydrangea macrophylla Endless Summer® (ES)","s":"8IN","q":498},{"d":"Hydrangea macrophylla Let's Dance Sky View® (PW)","s":"8IN","q":175},{"d":"Hydrangea macrophylla Pop Star® (ES)","s":"2 TRUE","q":553}],"IAD-01B":[{"d":"Hydrangea arborescens FlowerFull® (FE)","s":"2 TRUE","q":3406},{"d":"Weigela florida My Monet Purple Effect® (PW)","s":"2 TRUE","q":166}],"IAD-01C":[{"d":"Hibiscus syriacus Blue Chiffon® (PW)","s":"8IN","q":131},{"d":"Hibiscus syriacus Dark Lavender Chiffon® (PW)","s":"8IN","q":482},{"d":"Lonicera reticulata Kintzley's Ghost® (PW)","s":"8IN","q":35},{"d":"Sambucus racemosa Lemony Lace® (PW)","s":"2 TRUE","q":10}],"IAD-01D":[{"d":"Blackberry Baby Cakes® (BB)","s":"8IN","q":425},{"d":"Sambucus nigra Black Lace® (PW)","s":"8IN","q":1913}],"IAD-02A":[{"d":"Hydrangea arborescens Incrediball® (PW)","s":"8IN","q":1913},{"d":"Hydrangea arborescens FlowerFull® (FE)","s":"8IN","q":480},{"d":"Euonymus fortunei White Album® (PW)","s":"8IN","q":405}],"IAD-02B":[{"d":"Hydrangea macrophylla DreamCloud® (ES)","s":"2 TRUE","q":1608},{"d":"Hydrangea macrophylla Bloomstruck® (ES)","s":"2 TRUE","q":1000},{"d":"Hydrangea serrata Tuff Stuff Top Fun® (PW)","s":"2 TRUE","q":127}],"IAD-03A":[{"d":"Euonymus fortunei Gold Splash® (PW)","s":"8IN","q":467},{"d":"Hydrangea macrophylla Summer Crush® (ES)","s":"8IN","q":2541}],"IAD-03B":[{"d":"Hydrangea petiolaris","s":"#02","q":609},{"d":"Hydrangea macrophylla Bloomstruck® (ES)","s":"2 TRUE","q":331}],"IAD-03C":[{"d":"Hydrangea arborescens Incrediball® (PW)","s":"#05","q":384},{"d":"Hydrangea macrophylla Eclipse® (FE)","s":"#05","q":461},{"d":"Hydrangea macrophylla Pop Star® (ES)","s":"#05","q":272}],"IAD-04A":[{"d":"Hydrangea macrophylla Pop Star® (ES)","s":"2 TRUE","q":766},{"d":"Hydrangea macrophylla Summer Crush® (ES)","s":"2 TRUE","q":909},{"d":"Hydrangea macrophylla Endless Summer® (ES)","s":"2 TRUE","q":1842}],"IAD-04B":[{"d":"Hydrangea macrophylla Bloomstruck® (ES)","s":"8IN","q":624},{"d":"Hydrangea macrophylla Summer Crush® (ES)","s":"2 TRUE","q":888},{"d":"Buxus Green Gem","s":"#05","q":546}],"IAD-04C":[{"d":"Hydrangea macrophylla Eclipse® (FE)","s":"2 TRUE","q":2796}],"IAD-05A":[{"d":"Buxus microphylla Neatball® (PW)","s":"8IN","q":491},{"d":"Hydrangea arb. Invincibelle Limetta® (PW)","s":"2 TRUE","q":190},{"d":"Rhododendron Dandy Man Color Wheel® (PW)","s":"2 TRUE","q":16},{"d":"Rhododendron Black Hat® (PW)","s":"2 TRUE","q":301}],"IAD-05B":[{"d":"Hydrangea macrophylla Pop Star® (ES)","s":"8IN","q":470},{"d":"Hydrangea macrophylla Endless Summer® (ES)","s":"8IN","q":850},{"d":"Hydrangea arborescens FlowerFull® (FE)","s":"#05","q":1837},{"d":"Hydrangea macrophylla DreamCloud® (ES)","s":"2 TRUE","q":792}],"IAD-05C":[{"d":"Hydrangea arborescens Incrediball Storm Proof™ (PW)","s":"2 TRUE","q":1855}],"IAD-06B":[{"d":"Hydrangea arborescens Incrediball® (PW)","s":"2 TRUE","q":1443}],"IAD-06C":[{"d":"Hydrangea macrophylla Bloomstruck® (ES)","s":"#05","q":1209}],"IAD-07":[{"d":"Rhododendron Roseum Elegans","s":"#02","q":264},{"d":"Rhododendron Electric Lights™ Red (FE)","s":"8IN","q":170},{"d":"Rhododendron Electric Lights™ Double Pink (FE)","s":"8IN","q":415},{"d":"Rhododendron Black Hat® (PW)","s":"8IN","q":118},{"d":"Rhododendron Ramapo","s":"#02","q":104},{"d":"Blueberry BerryBux® (BB)","s":"8IN","q":226},{"d":"Rhododendron PJM Elite Star","s":"#02","q":313},{"d":"Rhododendron Nova Zembla","s":"#02","q":242},{"d":"Blueberry Polaris","s":"#01","q":2236},{"d":"Blueberry Chippewa","s":"#01","q":120},{"d":"Rhododendron Purple Gem","s":"#02","q":81}],"IAD-09":[{"d":"Hydrangea paniculata Little Quick Fire® (PW)","s":"8IN","q":4101},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"8IN","q":2790},{"d":"Physocarpus opulifolius Ginger Wine® (PW)","s":"8IN","q":3004},{"d":"Hydrangea paniculata Little Lime Punch® (PW)","s":"8IN","q":2125},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"8IN","q":3549},{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"8IN","q":7029},{"d":"Hydrangea paniculata Little Lime® (PW)","s":"8IN","q":1730},{"d":"Hydrangea paniculata Fire Light Tidbit® (PW)","s":"8IN","q":2175},{"d":"Hydrangea paniculata Bobo® (PW)","s":"8IN","q":3626}],"IAD-10":[{"d":"Weigela florida Wine & Roses® (PW)","s":"8IN","q":2820},{"d":"Weigela florida Very Fine Wine® (PW)","s":"8IN","q":1028},{"d":"Weigela florida My Monet® (PW)","s":"8IN","q":460},{"d":"Raspberry Shortcake® (BB)","s":"8IN","q":1466},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"8IN","q":766},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"8IN","q":173},{"d":"Hydrangea paniculata Berry White® (FE)","s":"8IN","q":309},{"d":"Cotinus coggygria Winecraft Gold® (PW)","s":"8IN","q":733},{"d":"Hydrangea arborescens FlowerFull® (FE)","s":"8IN","q":105},{"d":"Buddleia x Pugster Pinker® (PW)","s":"8IN","q":202},{"d":"Buddleia x Pugster® Blue (PW)","s":"8IN","q":98},{"d":"Blueberry Silver Dollar® (BB)","s":"8IN","q":294},{"d":"Blueberry Peach Sorbet® (BB)","s":"8IN","q":467},{"d":"Blueberry Pink Icing® (BB)","s":"8IN","q":86},{"d":"Blueberry Perpetua™ (BB)","s":"8IN","q":274},{"d":"Blackberry Baby Cakes® (BB)","s":"8IN","q":88},{"d":"Cotinus coggygria Winecraft Black® (PW)","s":"8IN","q":542}],"IAD-11":[{"d":"Physocarpus opulifolius Lucky Devil® (FE)","s":"8IN","q":1596},{"d":"Spiraea jap. Double Play Doozie® (PW)","s":"8IN","q":900},{"d":"Spiraea Double Play Dolly® (PW)","s":"8IN","q":1009},{"d":"Physocarpus opulifolius Spicy Devil® (FE)","s":"8IN","q":1725},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"8IN","q":63},{"d":"Weigela florida Wine & Spirits® (PW)","s":"8IN","q":379},{"d":"Hydrangea paniculata Little Lime® (PW)","s":"8IN","q":1005},{"d":"Physocarpus opulifolius Little Devil™ (FE)","s":"8IN","q":766},{"d":"Blueberry Polaris","s":"#01","q":4500},{"d":"Blueberry Pink Lemonade","s":"#01","q":805},{"d":"Blueberry Northsky","s":"#01","q":1718},{"d":"Blueberry Northland","s":"#01","q":1828},{"d":"Blueberry Northblue","s":"#01","q":1885},{"d":"Blueberry Chippewa","s":"#01","q":6020},{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"8IN","q":2016}],"IAD-12":[{"d":"Weigela florida Wine & Spirits® (PW)","s":"2 TRUE","q":871},{"d":"Weigela florida Wine & Roses® (PW)","s":"2 TRUE","q":1599},{"d":"Weigela florida Sonic Bloom Wine® (PW)","s":"2 TRUE","q":460},{"d":"Weigela florida Czechmark Trilogy® (PW)","s":"2 TRUE","q":1170},{"d":"Weigela florida Bubbly Wine® (PW)","s":"2 TRUE","q":360},{"d":"Weigela florida Vinho Verde® (PW)","s":"2 TRUE","q":658},{"d":"Hydrangea paniculata Quick Fire Fab® (PW)","s":"2 TRUE","q":1063},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"2 TRUE","q":325},{"d":"Hydrangea paniculata Little Lime® (PW)","s":"2 TRUE","q":512},{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"2 TRUE","q":848},{"d":"Hydrangea arb. Invincibelle® Ruby (PW)","s":"2 TRUE","q":311},{"d":"Physocarpus opulifolius Ginger Wine® (PW)","s":"2 TRUE","q":252}],"IAD-13":[{"d":"Weigela florida Wine & Spirits® (PW)","s":"2 TRUE","q":432},{"d":"Weigela florida My Monet Purple Effect® (PW)","s":"2 TRUE","q":430},{"d":"Weigela florida Czechmark Trilogy® (PW)","s":"2 TRUE","q":502},{"d":"Weigela florida Bubbly Wine® (PW)","s":"2 TRUE","q":471},{"d":"Magnolia stellata Centennial Blush (FE)","s":"2 TRUE","q":947},{"d":"Hydrangea paniculata Bobo® (PW)","s":"2 TRUE","q":279},{"d":"Hydrangea paniculata Little Lime® (PW)","s":"2 TRUE","q":535},{"d":"Hibiscus syriacus Red Pillar® (PW)","s":"2 TRUE","q":776},{"d":"Buddleia x Pugster® Blue (PW)","s":"2 TRUE","q":669},{"d":"Acer palmatum Hot Chana™ (PW)","s":"2 TRUE","q":200},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"2 TRUE","q":663}],"IAD-14":[{"d":"Weigela florida Czechmark Trilogy® (PW)","s":"2 TRUE","q":382},{"d":"Weigela florida Rainbow Sensation™ (FE)","s":"2 TRUE","q":622},{"d":"Spiraea jap. Double Play Big Bang® (PW)","s":"2 TRUE","q":2741},{"d":"Physocarpus opulifolius Tiny Wine® (PW)","s":"2 TRUE","q":1694},{"d":"Physocarpus opulifolius Ginger Wine® (PW)","s":"2 TRUE","q":3216},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"2 TRUE","q":124},{"d":"Hydrangea macrophylla Eclipse® (FE)","s":"2 TRUE","q":947},{"d":"Hydrangea arb. Invincibelle Sublime™ (PW)","s":"2 TRUE","q":536}],"IAD-15":[{"d":"Weigela florida Wine & Spirits® (PW)","s":"#05","q":300},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"2 TRUE","q":1563},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"#05","q":1500},{"d":"Physocarpus opulifolius Little Devil™ (FE)","s":"2 TRUE","q":1333},{"d":"Magnolia stellata Centennial Blush (FE)","s":"#05","q":38},{"d":"Hydrangea paniculata Powerball™ (PW)","s":"2 TRUE","q":1964},{"d":"Physocarpus opulifolius Honeycomb® (FE)","s":"#05","q":647},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"#05","q":1000},{"d":"Hydrangea paniculata Little Lime Punch® (PW)","s":"2 TRUE","q":1108},{"d":"Hydrangea paniculata Little Lime® (PW)","s":"#05","q":1549},{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"#05","q":500},{"d":"Hydrangea paniculata Fire Light Tidbit® (PW)","s":"#05","q":1000},{"d":"Hydrangea paniculata Berry White® (FE)","s":"2 TRUE","q":863},{"d":"Hydrangea paniculata Spring Sizzle™ (FE)","s":"2 TRUE","q":1415}],"IAD-16":[{"d":"Weigela florida Wine & Roses® (PW)","s":"#05","q":1059},{"d":"Weigela florida Midnight Sun® (PW)","s":"#05","q":9},{"d":"Weigela florida My Monet Purple Effect® (PW)","s":"#05","q":658},{"d":"Spiraea jap. Double Play Big Bang® (PW)","s":"#05","q":1500},{"d":"Hydrangea paniculata Puffer Fish® (PW)","s":"#05","q":379},{"d":"Hydrangea paniculata Strawberry Sundae® (FE)","s":"#05","q":1117},{"d":"Hydrangea paniculata Bobo® (PW)","s":"#05","q":1646},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"#05","q":318}],"IAD-17":[{"d":"Spiraea Goldmound","s":"#02","q":492},{"d":"Thuja occidentalis Sting® (PW)","s":"2 TRUE","q":2959},{"d":"Physocarpus opulifolius Diabolo®","s":"#02","q":49},{"d":"Hydrangea macrophylla Endless Summer® (ES)","s":"#05","q":3099},{"d":"Hydrangea arborescens Annabelle","s":"#02","q":1803},{"d":"Buxus Green Mountain","s":"8IN","q":1839},{"d":"Buxus Green Gem","s":"8IN","q":1679},{"d":"Hydrangea macrophylla Summer Crush® (ES)","s":"#05","q":965}],"IAD-18":[{"d":"Viburnum lantana Mohican","s":"#02","q":345},{"d":"Buxus Green Velvet","s":"8IN","q":256},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"2 TRUE","q":52},{"d":"Physocarpus opulifolius Fireside® (FE)","s":"2 TRUE","q":636},{"d":"Physocarpus opulifolius Summer Wine® (PW)","s":"2 TRUE","q":445},{"d":"Spiraea Double Play Dolly® (PW)","s":"2 TRUE","q":739},{"d":"Spiraea japonica Little Princess","s":"#02","q":111},{"d":"Spiraea japonica Magic Carpet","s":"#02","q":1073}],"IAD-19":[{"d":"Thuja occidentalis Whip It Good® (PW)","s":"2 TRUE","q":843},{"d":"Taxus media Hillii","s":"#02","q":77},{"d":"Taxus media Hicksii","s":"#02","q":540},{"d":"Spiraea betulifolia Tor","s":"#02","q":587},{"d":"Physocarpus opulifolius Honeycomb® (FE)","s":"2 TRUE","q":1450},{"d":"Physocarpus opulifolius Dart's Gold","s":"#02","q":479},{"d":"Salix integra Hakuro Nishiki","s":"#02","q":351}],"IAD-20":[{"d":"Sambucus nigra Black Lace® (PW)","s":"2 TRUE","q":1311},{"d":"Weigela florida Midnight Wine Shine® (PW)","s":"2 TRUE","q":1000},{"d":"Weigela florida My Monet Purple Effect® (PW)","s":"8IN","q":598},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"2 TRUE","q":1870},{"d":"Weigela florida Very Fine Wine® (PW)","s":"2 TRUE","q":1505},{"d":"Hydrangea paniculata Little Lime Punch® (PW)","s":"2 TRUE","q":651},{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"2 TRUE","q":1750},{"d":"Hydrangea paniculata Bobo® (PW)","s":"2 TRUE","q":1100},{"d":"Buxus microphylla Sprinter® (PW)","s":"2 TRUE","q":225},{"d":"Hydrangea paniculata Little Quick Fire® (PW)","s":"2 TRUE","q":1700}],"IAD-21":[{"d":"Weigela florida My Monet® (PW)","s":"8IN","q":745},{"d":"Spiraea jap. Double Play Big Bang® (PW)","s":"8IN","q":1829},{"d":"Spiraea Double Play Dolly® (PW)","s":"8IN","q":273},{"d":"Hydrangea paniculata Quick Fire Fab® (PW)","s":"8IN","q":641},{"d":"Hydrangea paniculata Little Lime Punch® (PW)","s":"8IN","q":124},{"d":"Hydrangea paniculata Little Hottie® (FE)","s":"8IN","q":1987},{"d":"Hydrangea paniculata Strawberry Sundae® (FE)","s":"8IN","q":2525}],"IAD-22":[{"d":"Magnolia x Soulangiana","s":"#07","q":66},{"d":"Magnolia x Galaxy","s":"#07","q":44},{"d":"Cornus Venus","s":"#07","q":72},{"d":"Cornus kousa var. chinensis","s":"#07","q":45},{"d":"Acer palmatum dis. Waterfall","s":"#07","q":5},{"d":"Acer palmatum dis. Waterfall","s":"#05","q":44},{"d":"Acer palmatum dis. Viridis","s":"#07","q":241},{"d":"Magnolia x Elizabeth","s":"#07","q":62},{"d":"Acer palmatum dis. Tamukeyama","s":"#07","q":354},{"d":"Acer palmatum dis. Spring Delight","s":"#07","q":134},{"d":"Acer palmatum Sango Kaku","s":"#07","q":68},{"d":"Acer palmatum dis. Inaba Shidare","s":"#05","q":93},{"d":"Acer palmatum Atropurpuream","s":"#07","q":210},{"d":"Acer palmatum Atropurpuream","s":"#05","q":433},{"d":"Acer palmatum dis. Viridis","s":"#05","q":15}],"IAD-23":[{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"#05","q":724},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"#05 TF","q":212},{"d":"Hydrangea paniculata Berry White® (FE)","s":"#05","q":944},{"d":"Hydrangea paniculata Little Hottie® (FE)","s":"#05","q":920}],"IAD-24":[{"d":"Thuja occidentalis Skybound","s":"#07","q":3543},{"d":"Thuja occidentalis Smaragd","s":"#07","q":400}],"IAD-25":[{"d":"Thuja occidentalis Skybound","s":"#07","q":2310},{"d":"Thuja occidentalis Smaragd","s":"#07","q":1952},{"d":"Thuja occidentalis Sting® (PW)","s":"#05","q":305}],"IAD-26":[{"d":"Spiraea japonica Magic Carpet","s":"#02","q":3078},{"d":"Weigela florida Wine & Spirits® (PW)","s":"#05","q":334},{"d":"Spiraea Goldmound","s":"#02","q":855},{"d":"Spiraea japonica Little Princess","s":"#02","q":1330},{"d":"Blueberry Polaris","s":"#02","q":494},{"d":"Spiraea bumalda Goldflame","s":"#02","q":2257},{"d":"Physocarpus opulifolius Dart's Gold","s":"#02","q":504},{"d":"Physocarpus opulifolius Diabolo®","s":"#02","q":1809},{"d":"Spiraea bumalda Goldflame","s":"#05","q":27}],"IAD-27":[{"d":"Thuja occidentalis Little Giant","s":"#05","q":1500},{"d":"Taxus media Stonehenge® (PW)","s":"#05","q":188},{"d":"Taxus media Hicksii","s":"#01","q":337},{"d":"Spiraea japonica Magic Carpet","s":"#05","q":662},{"d":"Taxus media Hicksii","s":"#05","q":300},{"d":"Hydrangea paniculata Fire Light Tidbit® (PW)","s":"#05","q":36},{"d":"Buxus Green Velvet","s":"#05","q":463},{"d":"Buxus Green Mountain","s":"#05","q":861},{"d":"Buxus Calgary","s":"#02","q":865},{"d":"Picea glauca Conica","s":"#02","q":469}],"IAD-28":[{"d":"Hydrangea paniculata Limelight Prime® (PW)","s":"#05","q":2855},{"d":"Hydrangea paniculata Little Quick Fire® (PW)","s":"#05","q":995},{"d":"Physocarpus opulifolius Amber Jubilee™ (FE)","s":"#05 TF","q":210},{"d":"Physocarpus opulifolius Ginger Wine® (PW)","s":"#05","q":1484},{"d":"Sambucus nigra Black Lace® (PW)","s":"#05","q":250},{"d":"Taxus cuspidata Morden","s":"#05","q":15},{"d":"Taxus media Hillii","s":"#05","q":368}],"IAD-29":[{"d":"Spiraea bumalda Goldflame","s":"#05","q":800},{"d":"Salix integra Hakuro Nishiki","s":"#05","q":288},{"d":"Taxus cuspidata Morden","s":"#05","q":145},{"d":"Physocarpus opulifolius Diabolo®","s":"#05","q":335},{"d":"Blueberry Polaris","s":"#05","q":239},{"d":"Physocarpus opulifolius Dart's Gold","s":"#05","q":241},{"d":"Thuja occidentalis Little Giant","s":"#05","q":351}]};
+
+const EXTRA="UNLISTED";
+const allBins=[...Object.keys(INV),EXTRA];
+const notes={};
+const doneMap={};
+let recog=null;
+let activeBin=null;
+
+document.getElementById('walk-date').textContent=new Date().toLocaleDateString('en-CA',{month:'short',day:'numeric',year:'numeric'});
+document.getElementById('s-total').textContent=allBins.length;
+document.getElementById('s-plants').textContent=Object.values(INV).reduce((a,b)=>a+b.length,0);
+
+function updateStats(){
+  const n=allBins.filter(b=>doneMap[b]).length;
+  document.getElementById('s-done').textContent=n;
+  document.getElementById('progress-fill').style.width=Math.round(n/allBins.length*100)+'%';
+}
+
+function buildBin(bin){
+  const plants=INV[bin]||[];
+  const isExtra=bin===EXTRA;
+  const card=document.createElement('div');
+  card.className='bin-card';
+  card.dataset.bin=bin;
+
+  const hdr=document.createElement('div');
+  hdr.className='bin-hdr';
+  hdr.innerHTML=`<span class="bin-code">${bin}</span><span class="bin-sub">${isExtra?'unlisted / new plants':plants.length+' varieties'}</span><span class="badge badge-todo" id="badge-${bin}">not started</span><span class="chevron" id="chev-${bin}">›</span>`;
+
+  const body=document.createElement('div');
+  body.className='bin-body';
+
+  if(!isExtra && plants.length){
+    const tbl=document.createElement('div');
+    tbl.className='plants-table';
+    plants.forEach(p=>{
+      const row=document.createElement('div');
+      row.className='plant-row';
+      row.innerHTML=`<span class="p-name">${p.d}</span><span class="p-size">${p.s}</span><span class="p-qty">${p.q.toLocaleString()}</span>`;
+      tbl.appendChild(row);
+    });
+    body.appendChild(tbl);
+  } else if(isExtra){
+    const hint=document.createElement('p');
+    hint.className='extra-hint';
+    hint.textContent='Record plants not in current inventory — location, name, size, quantity, and maintenance needed.';
+    body.appendChild(hint);
+  }
+
+  const na=document.createElement('div');
+  na.className='note-area';
+  na.innerHTML='<div class="note-lbl">Maintenance notes</div>';
+
+  const ta=document.createElement('textarea');
+  ta.className='note-ta';
+  ta.placeholder='Tap mic and speak, or type here...';
+  ta.value=notes[bin]||'';
+  ta.addEventListener('input',()=>{notes[bin]=ta.value;});
+  na.appendChild(ta);
+
+  const btnRow=document.createElement('div');
+  btnRow.className='btn-row';
+
+  const micBtn=document.createElement('button');
+  micBtn.className='mic-btn';
+  micBtn.id='mic-'+bin;
+  micBtn.innerHTML='<span class="mic-dot"></span> Tap to dictate';
+  micBtn.addEventListener('click',()=>toggleVoice(bin,ta,micBtn));
+  btnRow.appendChild(micBtn);
+
+  const doneBtn=document.createElement('button');
+  doneBtn.className='done-btn'+(doneMap[bin]?' done':'');
+  doneBtn.id='done-'+bin;
+  doneBtn.textContent=doneMap[bin]?'✓ Complete':'Mark complete';
+  doneBtn.addEventListener('click',()=>{
+    doneMap[bin]=!doneMap[bin];
+    doneBtn.className='done-btn'+(doneMap[bin]?' done':'');
+    doneBtn.textContent=doneMap[bin]?'✓ Complete':'Mark complete';
+    const bdg=document.getElementById('badge-'+bin);
+    bdg.className='badge '+(doneMap[bin]?'badge-done':'badge-todo');
+    bdg.textContent=doneMap[bin]?'✓ done':'not started';
+    updateStats();
+  });
+  btnRow.appendChild(doneBtn);
+  na.appendChild(btnRow);
+  body.appendChild(na);
+
+  hdr.addEventListener('click',()=>{
+    body.classList.toggle('open');
+    document.getElementById('chev-'+bin).classList.toggle('open');
+  });
+
+  card.appendChild(hdr);
+  card.appendChild(body);
+  return card;
+}
+
+const list=document.getElementById('bin-list');
+allBins.forEach(b=>list.appendChild(buildBin(b)));
+updateStats();
+
+document.getElementById('search').addEventListener('input',function(){
+  const q=this.value.toLowerCase().trim();
+  document.querySelectorAll('.bin-card').forEach(card=>{
+    const bin=card.dataset.bin;
+    const plants=INV[bin]||[];
+    const match=!q||bin.toLowerCase().includes(q)||plants.some(p=>p.d.toLowerCase().includes(q));
+    card.style.display=match?'':'none';
+    if(q&&match) card.querySelector('.bin-body').classList.add('open');
+    else if(!q) card.querySelector('.bin-body').classList.remove('open');
+  });
+});
+
+function toggleVoice(bin,ta,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Voice input not supported in this browser. Use Chrome (Android) or Safari (iPhone).');return;}
+  if(activeBin===bin){
+    if(recog)recog.stop();
+    activeBin=null;
+    btn.classList.remove('listening');
+    btn.innerHTML='<span class="mic-dot"></span> Tap to dictate';
+    return;
+  }
+  if(recog)recog.stop();
+  recog=new SR();
+  recog.continuous=true;
+  recog.interimResults=false;
+  recog.lang='en-CA';
+  recog.onresult=e=>{
+    const t=Array.from(e.results).map(r=>r[0].transcript).join(' ');
+    ta.value=(ta.value?ta.value+' ':'')+t;
+    notes[bin]=ta.value;
+  };
+  recog.onend=()=>{
+    if(activeBin===bin){activeBin=null;btn.classList.remove('listening');btn.innerHTML='<span class="mic-dot"></span> Tap to dictate';}
+  };
+  recog.onerror=()=>recog.stop();
+  recog.start();
+  activeBin=bin;
+  btn.classList.add('listening');
+  btn.innerHTML='<span class="mic-dot"></span> Listening... tap to stop';
+}
+
+function generateReport(){
+  const hasnotes=allBins.filter(b=>notes[b]&&notes[b].trim());
+  if(!hasnotes.length){alert('No maintenance notes yet. Walk the farm and add notes first.');return;}
+  let txt='Generate a bilingual (English and Spanish) crew maintenance task list from these farm walk notes. Format clearly by bin with bin code as header, list plant names, and the task required. Make it clean and print-ready for the crew. Notes:\n\n';
+  hasnotes.forEach(bin=>{
+    const plants=INV[bin]||[];
+    txt+=`--- ${bin} ---\n`;
+    if(plants.length)txt+='Plants: '+plants.map(p=>`${p.d} (${p.s}, qty ${p.q})`).join('; ')+'\n';
+    txt+='Notes: '+notes[bin].trim()+'\n\n';
+  });
+  const encoded=encodeURIComponent(txt);
+  window.location.href='https://claude.ai/new?q='+encoded;
+}
+</script>
+</body>
+</html>
